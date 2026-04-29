@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  portainerbro:
+    image: ghcr.io/boomdroid/portainerbro:latest
+    # Uncomment to build locally instead:
+    # build: .
+    container_name: portainerbro
+    restart: unless-stopped
+    environment:
+      - PORTAINER_URL=${PORTAINER_URL:-https://portainer.example.com}
+      - PORTAINER_API_KEY=${PORTAINER_API_KEY}
+      # Alternative: username/password auth
+      # - PORTAINER_USERNAME=${PORTAINER_USERNAME}
+      # - PORTAINER_PASSWORD=${PORTAINER_PASSWORD}
+      - VERIFY_SSL=${VERIFY_SSL:-true}
+      - WEB_USERNAME=${WEB_USERNAME:-admin}
+      - WEB_PASSWORD=${WEB_PASSWORD}
+      - SECRET_KEY=${SECRET_KEY}
+      - PORT=${PORT:-5000}
+
+    networks:
+      - proxy
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.portainerbro.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.portainerbro.entrypoints=web"
+      - "traefik.http.services.portainerbro.loadbalancer.server.port=${PORT:-5000}"
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${PORT:-5000}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  proxy:
+    external: true
